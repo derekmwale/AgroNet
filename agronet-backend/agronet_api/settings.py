@@ -108,7 +108,7 @@ DATABASES = {
         'USER': 'postgres',
         'PASSWORD': 'bdf5fd',
         'HOST': 'localhost',  # Or your remote DB server
-        'PORT': '5435',  # Default PostgreSQL port is 5432
+        'PORT': '5432',  # Default PostgreSQL port is 5432
     }
 }
 
