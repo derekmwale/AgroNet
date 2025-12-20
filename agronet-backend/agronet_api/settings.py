@@ -11,7 +11,7 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 import os
 
-import dj_database_url
+# import dj_database_url
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -108,11 +108,11 @@ DATABASES = {
         'USER': 'postgres',
         'PASSWORD': 'bdf5fd',
         'HOST': 'localhost',  # Or your remote DB server
-        'PORT': '5432',  # Default PostgreSQL port
+        'PORT': '5435',  # Default PostgreSQL port is 5432
     }
 }
 
-DATABASES["default"] = dj_database_url.parse("postgresql://neondb_owner:npg_Jqduh5VE0oPI@ep-lucky-fog-adtc9agc-pooler.c-2.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require")
+# DATABASES["default"] = dj_database_url.parse("postgresql://neondb_owner:npg_Jqduh5VE0oPI@ep-lucky-fog-adtc9agc-pooler.c-2.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require")
 
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators
@@ -166,7 +166,7 @@ AUTH_USER_MODEL = 'agronet_auth.User'
 CORS_ORIGIN_ALLOW_ALL = True
 
 CORS_ALLOW_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
-CORS_ALLOW_HEADERS = ["https://agronet-api-django.onrender.com"]
+# CORS_ALLOW_HEADERS = ["https://agronet-api-django.onrender.com"]
 
 CORS_ALLOW_CREDENTIALS = True
 
