@@ -21,19 +21,21 @@ from agronet_auth.authentication import JWTAuthentication
 @permission_classes([IsAuthenticated]) 
 def get_all_products(request):
     filterset = ProductsFilter(request.GET, queryset=Product.objects.all().order_by('id'))
+    print(filterset.qs)
     count = filterset.qs.count()
     resPage = 8
     paginator = PageNumberPagination()
     paginator.page_size = resPage
     queryset = paginator.paginate_queryset(filterset.qs, request)
     serializer = ProductSerializer(queryset,many=True)
-    #products = Product.objects.all()
-    #serializer = ProductSerializer(filterset.qs,many=True)
+    # products = Product.objects.all()
+    # serializer = ProductSerializer(filterset.qs,many=True)
     print(filterset)
     base_url = request.build_absolute_uri('/')
     for product in serializer.data:
         product["images"] = urljoin(base_url, product["images"]) 
     return Response({"products":serializer.data})
+
 
 
 @api_view(['GET'])

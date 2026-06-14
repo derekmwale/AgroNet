@@ -1,114 +1,103 @@
 import json
-import jwt
-
-from django.conf import settings
-
+from datetime import datetime
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
-from urllib.parse import parse_qs
-
-from agronet_auth.User import User
 from .models import Message
+from agronet_auth.models import User
 
 
 class ChatConsumer(AsyncWebsocketConsumer):
-    def get_auth_header(self):
-        auth_header = dict(self.scope['headers']).get(b'authorization', None)
-        if auth_header is None:
-            return None
-        token = auth_header.decode().split(' ')[1]
-        return token
-    
-
-    def get_email_from_token(self):
-        token = self.get_auth_header()
-        if not token:
-            return None
-        
-        try:
-            payload = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
-            user_id = payload.get('email', None)
-            return user_id
-        except jwt.ExpiredSignatureError:
-            return None
-        except jwt.InvalidTokenError:
-            return None
-        
-
-    @database_sync_to_async
-    def get_user_by_email(self, email):
-        try:
-            return User.objects.get(email=email)
-        except User.DoesNotExist:
-            return None
-        
-
-    @database_sync_to_async
-    def get_user_by_id(self, user_id):
-        try:
-            return User.objects.get(pk=user_id)
-        except User.DoesNotExist:
-            return None
-        
-
-    @database_sync_to_async
-    def save_message(self, message):
-        Message(
-            sender=self.sender,
-            receiver=self.receiver,
-            content=message
-        ).save()
-
-
     async def connect(self):
-        query_params = parse_qs(self.scope['query_string'].decode())
-        receiver_email = query_params.get('email', [None])[0]
-        sender_id = self.get_email_from_token()
-
-        if not receiver_email or not sender_id:
-            await self.close()
-            return
+        """Called when a WebSocket connection is established."""
+        self.room_id = self.scope['url_route']['kwargs']['room_id']
+        self.room_group_name = f'chat_{self.room_id}'
         
-        self.receiver = await self.get_user_by_email(receiver_email)
-        self.sender = await self.get_user_by_id(sender_id)
-        
-        if not self.receiver or not self.sender:
-            await self.close()
-            return
-
-        self.receiver_group_name = f'private_{self.receiver.email}'
+        # Join room group
         await self.channel_layer.group_add(
-            self.receiver_group_name,
+            self.room_group_name,
             self.channel_name
         )
+        
         await self.accept()
-
-    async def disconnect(self):
-        pass
-
-    async def receive(self, text_data):
-        text_data_json = json.loads(text_data)
-        message = text_data_json.get('message', '')
         
-        if not message:
-            return
-        
-        await self.save_message(message)
-
+        # Send join notification
         await self.channel_layer.group_send(
-            self.receiver_group_name,
+            self.room_group_name,
             {
                 'type': 'chat_message',
-                'message': message,
-                'sender': str(self.sender.username)
+                'message': f'A user joined room {self.room_id}',
+                'sender': 'system',
+                'timestamp': datetime.now().isoformat(),
+            }
+        )
+
+    async def disconnect(self, close_code):
+        """Called when a WebSocket connection is closed."""
+        # Leave room group
+        await self.channel_layer.group_discard(
+            self.room_group_name,
+            self.channel_name
+        )
+        
+        # Send leave notification
+        await self.channel_layer.group_send(
+            self.room_group_name,
+            {
+                'type': 'chat_message',
+                'message': f'A user left room {self.room_id}',
+                'sender': 'system',
+                'timestamp': datetime.now().isoformat(),
+            }
+        )
+
+    async def receive(self, text_data):
+        """Called when data is received from the WebSocket."""
+        try:
+            data = json.loads(text_data)
+        except json.JSONDecodeError:
+            return
+        
+        message_text = data.get('message', '').strip()
+        sender = data.get('sender', 'anonymous')
+        
+        if not message_text:
+            return
+        
+        # Optionally save to database
+        # await self.save_message(sender, self.room_id, message_text)
+        
+        # Send message to room group
+        await self.channel_layer.group_send(
+            self.room_group_name,
+            {
+                'type': 'chat_message',
+                'message': message_text,
+                'sender': sender,
+                'timestamp': datetime.now().isoformat(),
             }
         )
 
     async def chat_message(self, event):
-        message = event['message']
-        sender = event['sender']
-
+        """Called when a message event is received from the room group."""
+        # Send message to WebSocket
         await self.send(text_data=json.dumps({
-            'message': message,
-            'sender': sender
+            'type': event.get('type', 'chat_message'),
+            'message': event['message'],
+            'sender': event['sender'],
+            'timestamp': event.get('timestamp'),
         }))
+
+    @database_sync_to_async
+    def save_message(self, sender, room_id, content):
+        """Save message to database (optional)."""
+        try:
+            sender_user = User.objects.get(email=sender)
+            # Assuming room_id is user_id or similar
+            receiver_user = User.objects.get(pk=room_id)
+            Message.objects.create(
+                sender=sender_user,
+                receiver=receiver_user,
+                content=content
+            )
+        except User.DoesNotExist:
+            pass

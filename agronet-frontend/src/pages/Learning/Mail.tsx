@@ -5,11 +5,15 @@ import SearchBar from "../../components/Learning/dashboard/SearchBar";
 import ChatComponent from "../../components/Learning/Mail/MailChat";
 import LearnNav from "../../components/Learning/dashboard/LearnNav";
 
-
+type Chat = {
+  id: number;
+  name: string;
+  avatar?: string;
+  handle?: string;
+};
 
 const Mail = () => {
-
-    const [activeChat] = useState(null);
+    const [activeChat, setActiveChat] = useState<Chat | null>(null);
     return (
         <div className="flex h-screen">
           {/* Sidebar - Fixed Width */}
@@ -26,7 +30,7 @@ const Mail = () => {
                   <SearchBar />
                 </div>
                 <div className="w-full max-w-2xl mx-auto">
-                  <MessageList />
+                  <MessageList onSelect={(msg) => setActiveChat({ id: msg.id, name: msg.name, avatar: msg.avatar, handle: msg.handle })} />
                 </div>
               </div>
       

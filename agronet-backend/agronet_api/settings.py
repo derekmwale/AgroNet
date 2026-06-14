@@ -28,6 +28,7 @@ SECRET_KEY = 'django-insecure-dd4q)gh7%^oyp=!^z8o+lit7r*%j)lnvv%g=-a837(+@(*3q6k
 DEBUG = True
 
 INSTALLED_APPS = [
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -36,6 +37,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'django_filters',
+    'channels',
     'agronet_auth',
     'learn_app.course',
     'learn_app.save_course',
@@ -99,7 +101,14 @@ TEMPLATES = [
     },
 ]
 
+ASGI_APPLICATION = 'agronet_api.asgi.application'
 WSGI_APPLICATION = 'agronet_api.wsgi.application'
+
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels.layers.InMemoryChannelLayer'
+    }
+}
 
 DATABASES = {
     'default': {

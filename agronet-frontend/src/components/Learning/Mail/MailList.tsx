@@ -1,9 +1,10 @@
 import messages from "../../../Dummy-data/messages";
 
+interface MessageListProps {
+  onSelect?: (msg: any) => void;
+}
 
-
-
-const MessageList: React.FC = () => {
+const MessageList: React.FC<MessageListProps> = ({ onSelect }) => {
     return (
       <div className="max-w-2xl mx-auto p-4">
         <h2 className="text-2xl font-bold mb-4">Messages</h2>
@@ -17,7 +18,8 @@ const MessageList: React.FC = () => {
           {messages.map((msg) => (
             <div
               key={msg.id}
-              className="flex items-center bg-gray-200 p-4 rounded-lg"
+              onClick={() => onSelect?.(msg)}
+              className="flex items-center bg-gray-200 p-4 rounded-lg cursor-pointer hover:bg-gray-300 hover:shadow-md transition-all"
             >
               <img
                 src={msg.avatar}
